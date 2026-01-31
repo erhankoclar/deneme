@@ -1,0 +1,63 @@
+RULES (Gravity)
+
+- Stack:
+  - Vanilla HTML + CSS + JavaScript (framework yok).
+  - Dosyalar: index.html, assets/css/style.css, assets/js/app.js
+
+- Asset yapısı:
+  - Resimler: assets/images/
+  - İlk etapta 1 resim: assets/images/puzzle-1.png
+  - Resim seçimi: UI’da select (dropdown). Şimdilik tek seçenek yeterli.
+
+- Oyun tipi:
+  - 3×3 sürgülü yapboz (8-puzzle).
+  - Toplam 9 hücre: 8 taş + 1 boş (empty).
+
+- Resmi parçalara bölme:
+  - Her taş, aynı resmi background olarak kullanır.
+  - CSS ile:
+    - background-size: 300% 300%
+    - background-position: taşın “doğru” satır/sütununa göre ayarlanır.
+  - Empty taşta görsel yok, dashed border ile boş görünür.
+
+- Başlangıç davranışı:
+  - Oyun açılır açılmaz karışık başlar.
+  - Karıştırma MUTLAKA solvable olmalı.
+  - Yöntem: solved state’ten başla ve empty taşını komşularıyla rastgele
+    80–150 hamle yer değiştir (geri hamleyi azalt).
+  - Eğer yanlışlıkla solved olduysa 1 hamle daha yap.
+
+- Hareket kuralları:
+  - Sadece empty’e komşu (yukarı/aşağı/sağ/sol) taş hareket edebilir.
+  - Komşu değilse sürüklenemez.
+
+- Drag & Drop:
+  - Sadece “hareket edebilir” taşlar draggable=true olur.
+  - Drop hedefi sadece empty hücre olmalıdır.
+  - Drop sırasında:
+    - fromIndex komşu mu kontrol et
+    - target empty mi kontrol et
+    - uygunsa swap + emptyIndex güncelle + hamle sayısını artır
+  - Geçersiz drop iptal edilir.
+
+- UI/UX:
+  - Karıştır butonu.
+  - Hamle sayacı.
+  - Süre sayacı (mm:ss).
+  - Bitiş kontrolü: state solved olunca:
+    - “Tebrikler” mesajı göster
+    - timer durdur
+    - inputları devre dışı bırak (veya draggable kapat)
+
+- Responsive:
+  - Board kare kalacak: aspect-ratio: 1/1.
+  - Genişlik: min(86vw, 520px) gibi.
+
+- Kod kalitesi:
+  - Tek sorumluluk fonksiyonlar (render, shuffle, isSolved, isNeighbor vb.)
+  - Global sabitler: SIZE=3, EMPTY=8
+  - Hata yönetimi: resim preload başarısızsa kullanıcıya mesaj
+
+- Teslim:
+  - Çalışır halde index.html açılınca oyun başlar.
+  - Ek bağımlılık yok.

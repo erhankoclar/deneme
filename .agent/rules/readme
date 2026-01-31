@@ -1,0 +1,30 @@
+README.md
+
+# Sliding Puzzle (3x3) - Vanilla
+
+3×3 sürgülü yapboz (8-puzzle). Resim `assets/images/` içinden seçilir, 3×3’e bölünür.
+Oyun açılışta çözülebilir şekilde karışık gelir. Taşlar drag & drop ile boş kareye kaydırılır.
+
+## Çalıştırma
+- `index.html` dosyasını aç.
+- Eğer görsel yüklemede tarayıcı kısıtı yaşarsan local server kullan:
+  - `python -m http.server 8000`
+  - `http://localhost:8000`
+
+## Klasör Yapısı
+- `index.html`
+- `assets/css/style.css`
+- `assets/js/app.js`
+- `assets/images/puzzle-1.png`
+
+## Özellikler
+- 3×3 grid (8 taş + 1 boş)
+- CSS `background-position` ile görseli parçalara bölme
+- Açılışta solvable shuffle (boş taşı komşularla N hamle hareket ettirir)
+- Drag & drop: sadece boş kareye komşu taş sürüklenebilir
+- Hamle sayısı + süre + bitiş mesajı
+- Responsive
+
+## Resim Ekleme
+`assets/images/` içine resim koy ve `app.js` içindeki `IMAGE_OPTIONS` listesine ekle.
+Öneri: kare görseller (600×600, 1024×1024 gibi)

@@ -42,7 +42,17 @@ let tileElements = [];
 // Initialize Game
 function init() {
     createTileElements();
-    startNewGame(); // Start shuffled immediately
+    
+    // Set up initial state but don't start yet
+    gameState.tiles = Array.from({ length: CONFIG.SIZE * CONFIG.SIZE }, (_, i) => i);
+    shuffleTiles();
+    updateStats();
+    
+    // Show full preview automatically
+    UI.revealImg.src = CONFIG.IMAGE_URL;
+    UI.revealText.textContent = "Hazırsan Başla!";
+    UI.revealCloseBtn.textContent = "Oyuna Başla";
+    UI.revealModal.classList.add('active', 'preview-active');
     
     UI.solveBtn.addEventListener('click', handleAutoSolve);
     UI.restartBtn.addEventListener('click', resetGame);
@@ -52,6 +62,7 @@ function init() {
     UI.imageSelect.addEventListener('change', (e) => {
         CONFIG.IMAGE_URL = e.target.value;
         updateTileImages();
+        UI.revealImg.src = CONFIG.IMAGE_URL;
     });
 }
 
@@ -144,7 +155,14 @@ function startNewGame() {
 function closeRevealOrPreview() {
     if (UI.revealModal.classList.contains('preview-active')) {
         UI.revealModal.classList.remove('active', 'preview-active');
-        // Resume timer if it was already started and the game is active
+        
+        // Start the game if it wasn't active (initial state)
+        if (!gameState.isGameActive && !gameState.isSolving) {
+            gameState.isGameActive = true;
+            UI.solveBtn.disabled = false;
+        }
+        
+        // Resume timer if it was already started
         if (gameState.timerStarted && gameState.isGameActive && !gameState.isSolving) {
             startTimer();
         }
@@ -181,12 +199,12 @@ function resetGame() {
 
 function resetGameState() {
     gameState.moveCount = 0;
-    gameState.isGameActive = true;
+    gameState.isGameActive = false; // Wait for "Oyuna Başla" click
     gameState.isSolving = false;
     gameState.solvedByAI = false;
     gameState.timerStarted = false;
     gameState.elapsedAtPause = 0;
-    UI.solveBtn.disabled = false;
+    UI.solveBtn.disabled = true;
     UI.timerLabel.textContent = "00:00";
     updateStats();
 }

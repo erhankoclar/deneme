@@ -53,6 +53,16 @@ header h1 span {
     -webkit-text-fill-color: transparent;
 }
 
+.level-indicator {
+    font-size: 0.9rem;
+    color: var(--accent-primary);
+    background: rgba(139, 92, 246, 0.1);
+    padding: 0.4rem 1rem;
+    border-radius: 2rem;
+    border: 1px solid rgba(139, 92, 246, 0.2);
+    font-weight: 600;
+}
+
 header p {
     color: var(--text-muted);
     font-weight: 300;
@@ -170,11 +180,11 @@ header p {
 
 .tile {
     position: absolute;
-    width: calc(33.33% - 5.33px);
-    height: calc(33.33% - 5.33px);
+    width: var(--tile-size);
+    height: var(--tile-size);
     border-radius: 0.75rem;
     cursor: grab;
-    background-size: 300% 300%;
+    background-size: var(--bg-size);
     transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 0.2s ease;
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
     will-change: transform;
@@ -219,9 +229,13 @@ header p {
 }
 
 .primary-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(139, 92, 246, 0.5);
-    filter: brightness(1.1);
+    transform: translateY(-3px);
+    box-shadow: 0 10px 25px rgba(139, 92, 246, 0.6);
+    filter: brightness(1.2);
+}
+
+.primary-btn:active {
+    transform: translateY(-1px);
 }
 
 .secondary-btn {
@@ -237,8 +251,15 @@ header p {
 }
 
 .secondary-btn:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.05);
+    background: rgba(139, 92, 246, 0.15);
     border-color: var(--accent-primary);
+    color: var(--text-main);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(139, 92, 246, 0.2);
+}
+
+.secondary-btn:active:not(:disabled) {
+    transform: translateY(0);
 }
 
 .secondary-btn:disabled {
@@ -257,6 +278,13 @@ header p {
 }
 
 /* Modal Styling */
+.modal-buttons {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    width: 100%;
+}
+
 /* Image Reveal Modal */
 .reveal-modal {
     position: fixed;

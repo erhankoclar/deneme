@@ -12,7 +12,10 @@
 <body>
     <div class="app-container">
         <header>
-            <h1>Gravity <span>Yapboz</span></h1>
+            <div class="header-content">
+                <h1>Gravity <span>Yapboz</span></h1>
+                <div id="level-indicator" class="level-indicator">Seviye 1-1</div>
+            </div>
             <p>Taşları sürükleyerek resmi tamamla!</p>
         </header>
 
@@ -45,11 +48,6 @@
 
             <div class="controls">
                 <button id="solve-btn" class="secondary-btn">Çözümü İzle</button>
-                <div class="image-select-wrapper">
-                    <select id="image-select">
-                        <option value="assets/images/puzzle-1.png">Neon Orman</option>
-                    </select>
-                </div>
             </div>
         </main>
 
@@ -62,8 +60,10 @@
     <div id="image-reveal" class="reveal-modal hidden">
         <div class="reveal-content">
             <img id="reveal-img" src="" alt="Tamamlanan Yapboz">
-            <div id="reveal-overlay-text" class="reveal-text hidden">Harika bir çözüm!</div>
-            <button id="reveal-close-btn" class="primary-btn">Başa Dön</button>
+            <div id="reveal-overlay-text" class="reveal-text">Harika bir çözüm!</div>
+            <div class="modal-buttons">
+                <button id="reveal-close-btn" class="primary-btn">Başa Dön</button>
+            </div>
         </div>
     </div>
 
@@ -72,7 +72,9 @@
         <div class="modal-content">
             <h2>Tebrikler!</h2>
             <p>Yapbozu toplam <span id="final-moves">0</span> hamlede ve <span id="final-time">00:00</span> sürede tamamladın.</p>
-            <button id="restart-btn" class="primary-btn">Tekrar Oyna</button>
+            <div class="modal-buttons">
+                <button id="restart-btn" class="secondary-btn">Yeniden Dene</button>
+            </div>
         </div>
     </div>
 

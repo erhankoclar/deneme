@@ -12,7 +12,8 @@ let gameState = {
     timerInterval: null,
     isGameActive: false,
     isSolving: false,
-    solvedByAI: false
+    solvedByAI: false,
+    timerStarted: false
 };
 
 const UI = {
@@ -132,7 +133,7 @@ function handleTileClick(tileIndex) {
 function startNewGame() {
     resetGameState();
     shuffleTiles();
-    startTimer();
+    // startTimer() removed, now starts on first move
 }
 
 function resetGame() {
@@ -151,11 +152,17 @@ function resetGameState() {
     gameState.isGameActive = true;
     gameState.isSolving = false;
     gameState.solvedByAI = false;
+    gameState.timerStarted = false;
     UI.solveBtn.disabled = false;
+    UI.timerLabel.textContent = "00:00";
     updateStats();
 }
 
 function swapTiles(idx1, idx2) {
+    if (!gameState.timerStarted) {
+        startTimer();
+        gameState.timerStarted = true;
+    }
     [gameState.tiles[idx1], gameState.tiles[idx2]] = [gameState.tiles[idx2], gameState.tiles[idx1]];
     gameState.moveCount++;
     updateStats();
@@ -223,6 +230,11 @@ async function handleAutoSolve() {
     if (!gameState.isGameActive || gameState.isSolving) return;
     if (isSolved()) return;
     
+    if (!gameState.timerStarted) {
+        startTimer();
+        gameState.timerStarted = true;
+    }
+
     gameState.isSolving = true;
     gameState.solvedByAI = true;
     UI.solveBtn.disabled = true;

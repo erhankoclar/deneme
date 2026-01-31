@@ -230,9 +230,9 @@ async function handleAutoSolve() {
     if (!gameState.isGameActive || gameState.isSolving) return;
     if (isSolved()) return;
     
-    if (!gameState.timerStarted) {
-        startTimer();
-        gameState.timerStarted = true;
+    // Pause timer if it's running
+    if (gameState.timerInterval) {
+        clearInterval(gameState.timerInterval);
     }
 
     gameState.isSolving = true;
@@ -249,10 +249,9 @@ async function handleAutoSolve() {
 
     if (solutionPath && solutionPath.length > 0) {
         for (let nextState of solutionPath) {
-            await new Promise(r => setTimeout(r, 450)); // Slow for smooth solve viewing
+            await new Promise(r => setTimeout(r, 450)); 
             gameState.tiles = nextState;
-            gameState.moveCount++;
-            updateStats();
+            // Removed moveCount increment for AI
             renderBoard();
         }
     }

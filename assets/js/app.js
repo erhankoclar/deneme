@@ -13,7 +13,8 @@ let gameState = {
     isGameActive: false,
     isSolving: false,
     solvedByAI: false,
-    timerStarted: false
+    timerStarted: false,
+    elapsedAtPause: 0
 };
 
 const UI = {
@@ -30,7 +31,10 @@ const UI = {
     revealModal: document.getElementById('image-reveal'),
     revealImg: document.getElementById('reveal-img'),
     revealText: document.getElementById('reveal-overlay-text'),
-    revealCloseBtn: document.getElementById('reveal-close-btn')
+    revealCloseBtn: document.getElementById('reveal-close-btn'),
+    // Preview
+    previewBox: document.getElementById('preview-box'),
+    previewImg: document.getElementById('preview-img')
 };
 
 let tileElements = [];
@@ -42,7 +46,8 @@ function init() {
     
     UI.solveBtn.addEventListener('click', handleAutoSolve);
     UI.restartBtn.addEventListener('click', resetGame);
-    UI.revealCloseBtn.addEventListener('click', resetGame);
+    UI.revealCloseBtn.addEventListener('click', closeRevealOrPreview);
+    UI.previewBox.addEventListener('click', togglePreview);
     
     UI.imageSelect.addEventListener('change', (e) => {
         CONFIG.IMAGE_URL = e.target.value;
@@ -136,6 +141,33 @@ function startNewGame() {
     // startTimer() removed, now starts on first move
 }
 
+function closeRevealOrPreview() {
+    if (UI.revealModal.classList.contains('preview-active')) {
+        UI.revealModal.classList.remove('active', 'preview-active');
+        // Resume timer if it was already started and the game is active
+        if (gameState.timerStarted && gameState.isGameActive && !gameState.isSolving) {
+            startTimer();
+        }
+    } else {
+        resetGame();
+    }
+}
+
+function togglePreview() {
+    if (!gameState.isGameActive || gameState.isSolving) return;
+    
+    // Pause timer and store the elapsed time
+    if (gameState.timerInterval) {
+        clearInterval(gameState.timerInterval);
+        gameState.elapsedAtPause += Date.now() - gameState.startTime;
+    }
+    
+    UI.revealImg.src = CONFIG.IMAGE_URL;
+    UI.revealText.textContent = "Tam Resim";
+    UI.revealCloseBtn.textContent = "Kapat";
+    UI.revealModal.classList.add('active', 'preview-active');
+}
+
 function resetGame() {
     UI.winModal.classList.add('hidden');
     UI.revealModal.classList.remove('active');
@@ -153,6 +185,7 @@ function resetGameState() {
     gameState.isSolving = false;
     gameState.solvedByAI = false;
     gameState.timerStarted = false;
+    gameState.elapsedAtPause = 0;
     UI.solveBtn.disabled = false;
     UI.timerLabel.textContent = "00:00";
     updateStats();
@@ -317,7 +350,7 @@ function startTimer() {
     if (gameState.timerInterval) clearInterval(gameState.timerInterval);
     gameState.startTime = Date.now();
     gameState.timerInterval = setInterval(() => {
-        const diff = Date.now() - gameState.startTime;
+        const diff = (Date.now() - gameState.startTime) + gameState.elapsedAtPause;
         const minutes = Math.floor(diff / 60000);
         const seconds = Math.floor((diff % 60000) / 1000);
         UI.timerLabel.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
@@ -326,7 +359,9 @@ function startTimer() {
 
 function showImageReveal(isManualWin) {
     UI.revealImg.src = CONFIG.IMAGE_URL;
+    UI.revealModal.classList.remove('preview-active');
     UI.revealModal.classList.add('active');
+    UI.revealCloseBtn.textContent = "Başa Dön";
     if (isManualWin) {
         UI.revealText.textContent = "Tebrikler, harika iş çıkardın!";
         setTimeout(() => showWinModal(), 2000);

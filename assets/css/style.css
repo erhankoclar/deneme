@@ -91,6 +91,66 @@ header p {
     font-variant-numeric: tabular-nums;
 }
 
+.preview-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 1rem 0; /* Changed from negative margin to positive */
+    position: relative;
+    z-index: 10;
+}
+
+.preview-box {
+    position: relative;
+    width: 60px;
+    height: 60px;
+    border-radius: 0.75rem;
+    border: 1px solid var(--glass-border);
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    box-shadow: var(--shadow-lg);
+}
+
+.preview-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.preview-box .zoom-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 1.2rem;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+}
+
+.preview-box:hover {
+    transform: scale(1.1);
+    border-color: var(--accent-primary);
+}
+
+.preview-box:hover .zoom-icon {
+    opacity: 1;
+}
+
+.preview-label {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+/* Full Preview Mode (using the existing reveal-modal) */
+.preview-mode #reveal-close-btn {
+    content: 'Kapat';
+}
+
 .board-wrapper {
     position: relative;
     width: 100%;

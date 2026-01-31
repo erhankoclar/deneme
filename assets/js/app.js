@@ -10,7 +10,8 @@ let gameState = {
     moveCount: 0,
     startTime: null,
     timerInterval: null,
-    isGameActive: false
+    isGameActive: false,
+    isSolving: false
 };
 
 const UI = {
@@ -18,6 +19,7 @@ const UI = {
     moveCountLabel: document.getElementById('move-count'),
     timerLabel: document.getElementById('timer'),
     shuffleBtn: document.getElementById('shuffle-btn'),
+    solveBtn: document.getElementById('solve-btn'),
     imageSelect: document.getElementById('image-select'),
     winModal: document.getElementById('win-modal'),
     finalMoves: document.getElementById('final-moves'),
@@ -31,6 +33,7 @@ function init() {
     renderBoard();
     
     UI.shuffleBtn.addEventListener('click', startNewGame);
+    UI.solveBtn.addEventListener('click', handleAutoSolve);
     UI.restartBtn.addEventListener('click', () => {
         UI.winModal.classList.add('hidden');
         startNewGame();
@@ -45,6 +48,8 @@ function init() {
 function startNewGame() {
     gameState.moveCount = 0;
     gameState.isGameActive = true;
+    gameState.isSolving = false;
+    UI.solveBtn.disabled = false;
     updateStats();
     shuffleTiles();
     startTimer();
@@ -68,7 +73,7 @@ function renderBoard() {
             tile.style.backgroundPosition = `${(col * 100) / (CONFIG.SIZE - 1)}% ${(row * 100) / (CONFIG.SIZE - 1)}%`;
             
             // Interaction
-            if (isNeighbor(position, gameState.tiles.indexOf(CONFIG.EMPTY_INDEX))) {
+            if (!gameState.isSolving && isNeighbor(position, gameState.tiles.indexOf(CONFIG.EMPTY_INDEX))) {
                 tile.setAttribute('draggable', true);
                 tile.classList.add('draggable');
                 tile.addEventListener('dragstart', handleDragStart);
@@ -94,7 +99,7 @@ function isNeighbor(idx1, idx2) {
 }
 
 function handleTileInteraction(position) {
-    if (!gameState.isGameActive) return;
+    if (!gameState.isGameActive || gameState.isSolving) return;
     
     const emptyPos = gameState.tiles.indexOf(CONFIG.EMPTY_INDEX);
     if (isNeighbor(position, emptyPos)) {
@@ -111,41 +116,34 @@ function swapTiles(idx1, idx2) {
 }
 
 function shuffleTiles() {
-    // Start from sorted state
     gameState.tiles = Array.from({ length: CONFIG.SIZE * CONFIG.SIZE }, (_, i) => i);
-    
     let currentEmptyPos = CONFIG.EMPTY_INDEX;
     let lastPos = -1;
     
     for (let i = 0; i < CONFIG.SHUFFLE_MOVES; i++) {
-        const neighbors = [];
-        const r = Math.floor(currentEmptyPos / CONFIG.SIZE);
-        const c = currentEmptyPos % CONFIG.SIZE;
-        
-        // Find valid neighbors
-        if (r > 0) neighbors.push(currentEmptyPos - CONFIG.SIZE);
-        if (r < CONFIG.SIZE - 1) neighbors.push(currentEmptyPos + CONFIG.SIZE);
-        if (c > 0) neighbors.push(currentEmptyPos - 1);
-        if (c < CONFIG.SIZE - 1) neighbors.push(currentEmptyPos + 1);
-        
-        // Pick random neighbor but avoid immediate reverse
+        const neighbors = getValidNeighbors(currentEmptyPos);
         let validNeighbors = neighbors.filter(n => n !== lastPos);
-        if (validNeighbors.length === 0) validNeighbors = neighbors; // Fallback
+        if (validNeighbors.length === 0) validNeighbors = neighbors;
         
         const nextPos = validNeighbors[Math.floor(Math.random() * validNeighbors.length)];
-        
-        // Swap (logical only during shuffle)
         [gameState.tiles[currentEmptyPos], gameState.tiles[nextPos]] = [gameState.tiles[nextPos], gameState.tiles[currentEmptyPos]];
         lastPos = currentEmptyPos;
         currentEmptyPos = nextPos;
     }
     
-    // Ensure it's not solved by accident
-    if (isSolved()) {
-        shuffleTiles(); // Try again
-    }
-    
+    if (isSolved()) shuffleTiles();
     renderBoard();
+}
+
+function getValidNeighbors(pos) {
+    const neighbors = [];
+    const r = Math.floor(pos / CONFIG.SIZE);
+    const c = pos % CONFIG.SIZE;
+    if (r > 0) neighbors.push(pos - CONFIG.SIZE);
+    if (r < CONFIG.SIZE - 1) neighbors.push(pos + CONFIG.SIZE);
+    if (c > 0) neighbors.push(pos - 1);
+    if (c < CONFIG.SIZE - 1) neighbors.push(pos + 1);
+    return neighbors;
 }
 
 function isSolved() {
@@ -158,6 +156,96 @@ function checkWinCondition() {
         clearInterval(gameState.timerInterval);
         showWinModal();
     }
+}
+
+// Auto-Solve Feature (A* Algorithm)
+async function handleAutoSolve() {
+    if (!gameState.isGameActive || gameState.isSolving) return;
+    if (isSolved()) return;
+    
+    gameState.isSolving = true;
+    UI.solveBtn.disabled = true;
+    UI.shuffleBtn.disabled = true;
+    const originalBtnText = UI.solveBtn.textContent;
+    UI.solveBtn.textContent = 'Çözülüyor...';
+    renderBoard(); // Disable draggables
+
+    // Run solver in a microtask to avoid UI freeze during calculation
+    await new Promise(r => setTimeout(r, 100));
+    const solutionPath = findSolution(gameState.tiles);
+    
+    UI.solveBtn.textContent = originalBtnText;
+
+    if (solutionPath && solutionPath.length > 0) {
+        for (let nextState of solutionPath) {
+            await new Promise(r => setTimeout(r, 250));
+            gameState.tiles = nextState;
+            gameState.moveCount++;
+            updateStats();
+            renderBoard();
+        }
+    }
+
+    gameState.isSolving = false;
+    UI.shuffleBtn.disabled = false;
+    checkWinCondition();
+}
+
+function findSolution(startTiles) {
+    const goalStr = Array.from({ length: 9 }, (_, i) => i).join(',');
+    const startStr = startTiles.join(',');
+    
+    if (startStr === goalStr) return [];
+
+    // Simple priority queue using array and sort
+    let openList = [{ state: startTiles, path: [], g: 0, f: manhattan(startTiles) }];
+    let closedList = new Set();
+    closedList.add(startStr);
+
+    let iterations = 0;
+    while (openList.length > 0 && iterations < 10000) {
+        iterations++;
+        // Sort by f-score (g + h)
+        openList.sort((a, b) => a.f - b.f);
+        let current = openList.shift();
+
+        if (current.state.join(',') === goalStr) {
+            return current.path;
+        }
+
+        const emptyPos = current.state.indexOf(CONFIG.EMPTY_INDEX);
+        const neighbors = getValidNeighbors(emptyPos);
+
+        for (let nextPos of neighbors) {
+            let nextState = [...current.state];
+            [nextState[emptyPos], nextState[nextPos]] = [nextState[nextPos], nextState[emptyPos]];
+            const nextStr = nextState.join(',');
+
+            if (!closedList.has(nextStr)) {
+                closedList.add(nextStr);
+                openList.push({
+                    state: nextState,
+                    path: [...current.path, nextState],
+                    g: current.g + 1,
+                    f: current.g + 1 + manhattan(nextState)
+                });
+            }
+        }
+    }
+    return null;
+}
+
+function manhattan(tiles) {
+    let dist = 0;
+    for (let i = 0; i < tiles.length; i++) {
+        const val = tiles[i];
+        if (val !== CONFIG.EMPTY_INDEX) {
+            const currentR = Math.floor(i / 3), currentC = i % 3;
+            const targetR = Math.floor(val / 3), targetC = val % 3;
+            dist += Math.abs(currentR - targetR) + Math.abs(currentC - targetC);
+        }
+    }
+    return dist;
 }
 
 // Stats & UI Helpers
@@ -184,7 +272,7 @@ function showWinModal() {
 
 // Drag & Drop Handlers
 function handleDragStart(e) {
-    if (!gameState.isGameActive) {
+    if (!gameState.isGameActive || gameState.isSolving) {
         e.preventDefault();
         return;
     }
@@ -197,17 +285,15 @@ function handleDragOver(e) {
 
 function handleDrop(e) {
     e.preventDefault();
-    if (!gameState.isGameActive) return;
+    if (!gameState.isGameActive || gameState.isSolving) return;
     
     const fromPos = parseInt(e.dataTransfer.getData('text/plain'));
     const toPos = parseInt(e.currentTarget.dataset.index);
     const emptyPos = gameState.tiles.indexOf(CONFIG.EMPTY_INDEX);
     
-    // Only drop on empty slot
     if (toPos === emptyPos && isNeighbor(fromPos, emptyPos)) {
         swapTiles(fromPos, emptyPos);
     }
 }
 
-// Run
 init();

@@ -11,7 +11,8 @@ let gameState = {
     startTime: null,
     timerInterval: null,
     isGameActive: false,
-    isSolving: false
+    isSolving: false,
+    solvedByAI: false
 };
 
 const UI = {
@@ -24,7 +25,12 @@ const UI = {
     winModal: document.getElementById('win-modal'),
     finalMoves: document.getElementById('final-moves'),
     finalTime: document.getElementById('final-time'),
-    restartBtn: document.getElementById('restart-btn')
+    restartBtn: document.getElementById('restart-btn'),
+    // Reveal UI
+    revealModal: document.getElementById('image-reveal'),
+    revealImg: document.getElementById('reveal-img'),
+    revealText: document.getElementById('reveal-overlay-text'),
+    revealCloseBtn: document.getElementById('reveal-close-btn')
 };
 
 // Initialize Game
@@ -34,10 +40,8 @@ function init() {
     
     UI.shuffleBtn.addEventListener('click', startNewGame);
     UI.solveBtn.addEventListener('click', handleAutoSolve);
-    UI.restartBtn.addEventListener('click', () => {
-        UI.winModal.classList.add('hidden');
-        startNewGame();
-    });
+    UI.restartBtn.addEventListener('click', resetGame);
+    UI.revealCloseBtn.addEventListener('click', resetGame);
     
     UI.imageSelect.addEventListener('change', (e) => {
         CONFIG.IMAGE_URL = e.target.value;
@@ -46,13 +50,29 @@ function init() {
 }
 
 function startNewGame() {
+    resetGameState();
+    shuffleTiles();
+    startTimer();
+}
+
+function resetGame() {
+    UI.winModal.classList.add('hidden');
+    UI.revealModal.classList.remove('active');
+    UI.revealText.classList.remove('active');
+    setTimeout(() => {
+        resetGameState();
+        renderBoard();
+    }, 800);
+}
+
+function resetGameState() {
     gameState.moveCount = 0;
     gameState.isGameActive = true;
     gameState.isSolving = false;
+    gameState.solvedByAI = false;
     UI.solveBtn.disabled = false;
+    UI.shuffleBtn.disabled = false;
     updateStats();
-    shuffleTiles();
-    startTimer();
 }
 
 // Rendering
@@ -73,7 +93,7 @@ function renderBoard() {
             tile.style.backgroundPosition = `${(col * 100) / (CONFIG.SIZE - 1)}% ${(row * 100) / (CONFIG.SIZE - 1)}%`;
             
             // Interaction
-            if (!gameState.isSolving && isNeighbor(position, gameState.tiles.indexOf(CONFIG.EMPTY_INDEX))) {
+            if (!gameState.isSolving && gameState.isGameActive && isNeighbor(position, gameState.tiles.indexOf(CONFIG.EMPTY_INDEX))) {
                 tile.setAttribute('draggable', true);
                 tile.classList.add('draggable');
                 tile.addEventListener('dragstart', handleDragStart);
@@ -154,7 +174,15 @@ function checkWinCondition() {
     if (gameState.isGameActive && isSolved()) {
         gameState.isGameActive = false;
         clearInterval(gameState.timerInterval);
-        showWinModal();
+        
+        // Add a slight delay so the user sees the final move before reveal
+        setTimeout(() => {
+            if (gameState.solvedByAI) {
+                showImageReveal(false);
+            } else {
+                showImageReveal(true);
+            }
+        }, 600);
     }
 }
 
@@ -164,13 +192,13 @@ async function handleAutoSolve() {
     if (isSolved()) return;
     
     gameState.isSolving = true;
+    gameState.solvedByAI = true;
     UI.solveBtn.disabled = true;
     UI.shuffleBtn.disabled = true;
     const originalBtnText = UI.solveBtn.textContent;
     UI.solveBtn.textContent = 'Çözülüyor...';
-    renderBoard(); // Disable draggables
+    renderBoard(); 
 
-    // Run solver in a microtask to avoid UI freeze during calculation
     await new Promise(r => setTimeout(r, 100));
     const solutionPath = findSolution(gameState.tiles);
     
@@ -178,7 +206,7 @@ async function handleAutoSolve() {
 
     if (solutionPath && solutionPath.length > 0) {
         for (let nextState of solutionPath) {
-            await new Promise(r => setTimeout(r, 250));
+            await new Promise(r => setTimeout(r, 200));
             gameState.tiles = nextState;
             gameState.moveCount++;
             updateStats();
@@ -187,7 +215,6 @@ async function handleAutoSolve() {
     }
 
     gameState.isSolving = false;
-    UI.shuffleBtn.disabled = false;
     checkWinCondition();
 }
 
@@ -197,7 +224,6 @@ function findSolution(startTiles) {
     
     if (startStr === goalStr) return [];
 
-    // Simple priority queue using array and sort
     let openList = [{ state: startTiles, path: [], g: 0, f: manhattan(startTiles) }];
     let closedList = new Set();
     closedList.add(startStr);
@@ -205,7 +231,6 @@ function findSolution(startTiles) {
     let iterations = 0;
     while (openList.length > 0 && iterations < 10000) {
         iterations++;
-        // Sort by f-score (g + h)
         openList.sort((a, b) => a.f - b.f);
         let current = openList.shift();
 
@@ -262,6 +287,18 @@ function startTimer() {
         const seconds = Math.floor((diff % 60000) / 1000);
         UI.timerLabel.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
     }, 1000);
+}
+
+function showImageReveal(isManualWin) {
+    UI.revealImg.src = CONFIG.IMAGE_URL;
+    UI.revealModal.classList.add('active');
+    
+    if (isManualWin) {
+        UI.revealText.textContent = "Tebrikler, harika iş çıkardın!";
+        setTimeout(() => showWinModal(), 2000);
+    } else {
+        UI.revealText.textContent = "Algoritma çözümü tamamladı.";
+    }
 }
 
 function showWinModal() {

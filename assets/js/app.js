@@ -19,7 +19,6 @@ const UI = {
     board: document.getElementById('puzzle-board'),
     moveCountLabel: document.getElementById('move-count'),
     timerLabel: document.getElementById('timer'),
-    shuffleBtn: document.getElementById('shuffle-btn'),
     solveBtn: document.getElementById('solve-btn'),
     imageSelect: document.getElementById('image-select'),
     winModal: document.getElementById('win-modal'),
@@ -38,10 +37,8 @@ let tileElements = [];
 // Initialize Game
 function init() {
     createTileElements();
-    gameState.tiles = Array.from({ length: CONFIG.SIZE * CONFIG.SIZE }, (_, i) => i);
-    renderBoard();
+    startNewGame(); // Start shuffled immediately
     
-    UI.shuffleBtn.addEventListener('click', startNewGame);
     UI.solveBtn.addEventListener('click', handleAutoSolve);
     UI.restartBtn.addEventListener('click', resetGame);
     UI.revealCloseBtn.addEventListener('click', resetGame);
@@ -155,7 +152,6 @@ function resetGameState() {
     gameState.isSolving = false;
     gameState.solvedByAI = false;
     UI.solveBtn.disabled = false;
-    UI.shuffleBtn.disabled = false;
     updateStats();
 }
 
@@ -230,7 +226,6 @@ async function handleAutoSolve() {
     gameState.isSolving = true;
     gameState.solvedByAI = true;
     UI.solveBtn.disabled = true;
-    UI.shuffleBtn.disabled = true;
     const originalBtnText = UI.solveBtn.textContent;
     UI.solveBtn.textContent = 'Çözülüyor...';
     renderBoard(); 

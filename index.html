@@ -14,19 +14,22 @@
         <header>
             <div class="header-content">
                 <h1>Gravity <span>Yapboz</span></h1>
-                <div id="level-indicator" class="level-indicator">Seviye 1-1</div>
+                <div class="header-right">
+                    <div id="level-indicator" class="level-indicator" data-i18n="level">Bölüm: 1-1</div>
+                    <button id="settings-btn" class="settings-btn" aria-label="Settings">⚙️</button>
+                </div>
             </div>
-            <p>Taşları sürükleyerek resmi tamamla!</p>
+            <p data-i18n="subtitle">Taşları sürükleyerek resmi tamamla!</p>
         </header>
 
         <main>
             <div class="stats-container">
                 <div class="stat-card">
-                    <span class="label">Hamle</span>
+                    <span class="label" data-i18n="moves">Hamle</span>
                     <span id="move-count" class="value">0</span>
                 </div>
                 <div class="stat-card">
-                    <span class="label">Süre</span>
+                    <span class="label" data-i18n="time">Süre</span>
                     <span id="timer" class="value">00:00</span>
                 </div>
             </div>
@@ -37,7 +40,7 @@
                     <img id="preview-img" src="assets/images/puzzle-1.png" alt="Önizleme">
                     <div class="zoom-icon">🔍</div>
                 </div>
-                <span class="preview-label">Resme Bak</span>
+                <span class="preview-label" data-i18n="preview-label">Resme Bak</span>
             </div>
 
             <div class="board-wrapper">
@@ -47,7 +50,7 @@
             </div>
 
             <div class="controls">
-                <button id="solve-btn" class="secondary-btn">Çözümü İzle</button>
+                <button id="solve-btn" class="secondary-btn" data-i18n="solve-btn">Çözümü İzle</button>
             </div>
         </main>
 
@@ -74,6 +77,66 @@
             <p>Yapbozu toplam <span id="final-moves">0</span> hamlede ve <span id="final-time">00:00</span> sürede tamamladın.</p>
             <div class="modal-buttons">
                 <button id="restart-btn" class="secondary-btn">Yeniden Dene</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal hidden">
+        <div class="modal-content settings-content">
+            <h2 data-i18n="settings-title">Ayarlar</h2>
+            
+            <!-- Audio Settings -->
+            <div class="settings-section">
+                <h3 data-i18n="audio-settings">Ses Ayarları</h3>
+                <div class="settings-row">
+                    <span data-i18n="music">Müzik</span>
+                    <label class="switch">
+                        <input type="checkbox" id="music-toggle" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="settings-row">
+                    <span data-i18n="sound-effects">Ses Efektleri</span>
+                    <label class="switch">
+                        <input type="checkbox" id="sfx-toggle" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Language Selection -->
+            <div class="settings-section">
+                <h3 data-i18n="language">Dil</h3>
+                <div class="language-selector">
+                    <button class="lang-btn active" data-lang="tr">
+                        <span class="flag">🇹🇷</span>
+                        <span>Türkçe</span>
+                    </button>
+                    <button class="lang-btn" data-lang="en">
+                        <span class="flag">🇬🇧</span>
+                        <span>English</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Theme Toggle -->
+            <div class="settings-section">
+                <h3 data-i18n="theme">Tema</h3>
+                <div class="theme-selector">
+                    <button class="theme-btn active" data-theme="light">
+                        <span class="icon">☀️</span>
+                        <span data-i18n="light-mode">Açık Mod</span>
+                    </button>
+                    <button class="theme-btn" data-theme="dark">
+                        <span class="icon">🌙</span>
+                        <span data-i18n="dark-mode">Koyu Mod</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="modal-buttons">
+                <button id="settings-close-btn" class="primary-btn" data-i18n="close">Kapat</button>
             </div>
         </div>
     </div>

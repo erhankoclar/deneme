@@ -12,6 +12,167 @@ const LEVELS = [
     { name: "3-2", size: 5, image: "assets/images/l3-2.png" }
 ];
 
+// Localization System
+const translations = {
+    tr: {
+        'settings-title': 'Ayarlar',
+        'audio-settings': 'Ses Ayarları',
+        'music': 'Müzik',
+        'sound-effects': 'Ses Efektleri',
+        'language': 'Dil',
+        'theme': 'Tema',
+        'light-mode': 'Açık Mod',
+        'dark-mode': 'Koyu Mod',
+        'close': 'Kapat',
+        'level': 'Bölüm',
+        'moves': 'Hamle',
+        'time': 'Süre',
+        'preview-label': 'Resme Bak',
+        'solve-btn': 'Çözümü İzle',
+        'subtitle': 'Taşları sürükleyerek resmi tamamla!'
+    },
+    en: {
+        'settings-title': 'Settings',
+        'audio-settings': 'Audio Settings',
+        'music': 'Music',
+        'sound-effects': 'Sound Effects',
+        'language': 'Language',
+        'theme': 'Theme',
+        'light-mode': 'Light Mode',
+        'dark-mode': 'Dark Mode',
+        'close': 'Close',
+        'level': 'Level',
+        'moves': 'Moves',
+        'time': 'Time',
+        'preview-label': 'View Image',
+        'solve-btn': 'Watch Solution',
+        'subtitle': 'Drag tiles to complete the image!'
+    }
+};
+
+let currentLang = localStorage.getItem('language') || 'tr';
+let currentTheme = localStorage.getItem('theme') || 'light';
+
+const AudioEngine = {
+    music: null,
+    audioCtx: null,
+    
+    init() {
+        // Randomly pick one of 3 background tracks
+        const tracks = ['background_1.mp3', 'background_2.mp3', 'background_3.mp3'];
+        const selected = tracks[Math.floor(Math.random() * tracks.length)];
+        const url = `assets/audio/${selected}`;
+        
+        this.music = new Audio(url);
+        this.music.loop = true;
+        
+        // Initialize AudioContext for synthesized horror sounds and analysis
+        this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        // Automatically detect and skip leading silence
+        this.detectSilenceOffset(url);
+        
+        this.updateVolumes();
+    },
+
+    async detectSilenceOffset(url) {
+        try {
+            const response = await fetch(url);
+            const arrayBuffer = await response.arrayBuffer();
+            const audioBuffer = await this.audioCtx.decodeAudioData(arrayBuffer);
+            
+            const channelData = audioBuffer.getChannelData(0);
+            const sampleRate = audioBuffer.sampleRate;
+            let firstSoundIndex = 0;
+            const threshold = 0.01; // Sensitivity for detecting sound
+
+            for (let i = 0; i < channelData.length; i++) {
+                if (Math.abs(channelData[i]) > threshold) {
+                    firstSoundIndex = i;
+                    break;
+                }
+            }
+
+            const offsetSeconds = firstSoundIndex / sampleRate;
+            console.log(`Detected sound at: ${offsetSeconds}s`);
+            
+            // Set the start time to skip silence
+            if (this.music) {
+                this.music.currentTime = offsetSeconds;
+                this.initialOffset = offsetSeconds; // Store for looping if needed
+            }
+        } catch (e) {
+            console.error("Silence detection failed, using default start", e);
+            if (this.music) this.music.currentTime = 0;
+        }
+    },
+
+    updateVolumes() {
+        if (this.music) this.music.volume = gameState.musicVolume;
+    },
+
+    playSlide() {
+        if (gameState.sfxVolume <= 0 || gameState.isSolving || !this.audioCtx) return;
+        if (this.audioCtx.state === 'suspended') this.audioCtx.resume();
+
+        const now = this.audioCtx.currentTime;
+        const duration = 0.15;
+        
+        const osc = this.audioCtx.createOscillator();
+        const gain = this.audioCtx.createGain();
+        
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(330, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + duration);
+        
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(0.1 * gameState.sfxVolume, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        
+        osc.connect(gain);
+        gain.connect(this.audioCtx.destination);
+        
+        osc.start(now);
+        osc.stop(now + duration);
+    },
+
+    playWin() {
+        if (gameState.sfxVolume <= 0 || !this.audioCtx) return;
+        if (this.audioCtx.state === 'suspended') this.audioCtx.resume();
+
+        const now = this.audioCtx.currentTime;
+        // Celebratory ascending arpeggio: C5, E5, G5, C6
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        
+        notes.forEach((freq, i) => {
+            const osc = this.audioCtx.createOscillator();
+            const gain = this.audioCtx.createGain();
+            
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.15);
+            
+            gain.gain.setValueAtTime(0, now + i * 0.15);
+            gain.gain.linearRampToValueAtTime(0.15 * gameState.sfxVolume, now + i * 0.15 + 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.15 + 0.5);
+            
+            osc.connect(gain);
+            gain.connect(this.audioCtx.destination);
+            
+            osc.start(now + i * 0.15);
+            osc.stop(now + i * 0.15 + 0.5);
+        });
+    },
+
+    toggleMusic(isON) {
+        if (!this.music) this.init();
+        if (isON) {
+            this.music.play().catch(e => console.log("Autoplay blocked, waiting for interaction"));
+        } else {
+            this.music.pause();
+        }
+    }
+};
+
 let gameState = {
     levelIndex: 0,
     tiles: [],
@@ -22,7 +183,9 @@ let gameState = {
     isSolving: false,
     solvedByAI: false,
     timerStarted: false,
-    elapsedAtPause: 0
+    elapsedAtPause: 0,
+    musicVolume: 0.3,
+    sfxVolume: 0.5
 };
 
 const UI = {
@@ -43,7 +206,13 @@ const UI = {
     revealCloseBtn: document.getElementById('reveal-close-btn'),
     // Preview
     previewBox: document.getElementById('preview-box'),
-    previewImg: document.getElementById('preview-img')
+    previewImg: document.getElementById('preview-img'),
+    musicToggle: document.getElementById('music-toggle'),
+    sfxToggle: document.getElementById('sfx-toggle'),
+    // Settings
+    settingsBtn: document.getElementById('settings-btn'),
+    settingsModal: document.getElementById('settings-modal'),
+    settingsCloseBtn: document.getElementById('settings-close-btn')
 };
 
 let tileElements = [];
@@ -56,6 +225,97 @@ function init() {
     UI.nextLevelBtns.forEach(btn => btn.addEventListener('click', nextLevel));
     UI.revealCloseBtn.addEventListener('click', closeRevealOrPreview);
     UI.previewBox.addEventListener('click', togglePreview);
+    
+    // Audio Toggle Listeners
+    UI.musicToggle.addEventListener('change', (e) => {
+        const isON = e.target.checked;
+        gameState.musicVolume = isON ? 0.3 : 0;
+        AudioEngine.updateVolumes();
+        AudioEngine.toggleMusic(isON);
+    });
+
+    UI.sfxToggle.addEventListener('change', (e) => {
+        const isON = e.target.checked;
+        gameState.sfxVolume = isON ? 0.5 : 0;
+        AudioEngine.updateVolumes();
+    });
+
+    // Global listener to fix browser autoplay restrictions
+    const resumeOnInteraction = () => {
+        if (UI.musicToggle.checked) {
+            AudioEngine.toggleMusic(true);
+        }
+        window.removeEventListener('click', resumeOnInteraction);
+        window.removeEventListener('keydown', resumeOnInteraction);
+    };
+    window.addEventListener('click', resumeOnInteraction);
+    window.addEventListener('keydown', resumeOnInteraction);
+    
+    // Initial Audio setup
+    AudioEngine.init();
+    
+    // Settings Modal
+    UI.settingsBtn.addEventListener('click', () => {
+        UI.settingsModal.classList.remove('hidden');
+    });
+    
+    UI.settingsCloseBtn.addEventListener('click', () => {
+        UI.settingsModal.classList.add('hidden');
+    });
+    
+    // Language Switching
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const lang = btn.dataset.lang;
+            setLanguage(lang);
+            document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        });
+    });
+    
+    // Theme Switching
+    document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const theme = btn.dataset.theme;
+            setTheme(theme);
+            document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        });
+    });
+    
+    // Apply saved preferences
+    setLanguage(currentLang);
+    setTheme(currentTheme);
+}
+
+function setLanguage(lang) {
+    currentLang = lang;
+    localStorage.setItem('language', lang);
+    document.documentElement.lang = lang;
+    
+    // Update all elements with data-i18n attribute
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.dataset.i18n;
+        if (translations[lang][key]) {
+            el.textContent = translations[lang][key];
+        }
+    });
+    
+    // Update active language button
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.lang === lang);
+    });
+}
+
+function setTheme(theme) {
+    currentTheme = theme;
+    localStorage.setItem('theme', theme);
+    document.documentElement.setAttribute('data-theme', theme);
+    
+    // Update active theme button
+    document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.theme === theme);
+    });
 }
 
 function loadLevel(index) {
@@ -192,6 +452,12 @@ function swapTiles(idx1, idx2, size) {
         gameState.timerStarted = true;
     }
     [gameState.tiles[idx1], gameState.tiles[idx2]] = [gameState.tiles[idx2], gameState.tiles[idx1]];
+    
+    // Play slide sound
+    if (gameState.sfxVolume > 0) {
+        AudioEngine.playSlide();
+    }
+    
     gameState.moveCount++;
     updateStats();
     renderBoard(size);
@@ -244,6 +510,12 @@ function checkWinCondition(size) {
     if (gameState.isGameActive && isSolved()) {
         gameState.isGameActive = false;
         clearInterval(gameState.timerInterval);
+        
+        // Play win sound only if user solved it manually
+        if (!gameState.solvedByAI && gameState.sfxVolume > 0) {
+            AudioEngine.playWin();
+        }
+        
         setTimeout(() => {
             showImageReveal(size, !gameState.solvedByAI);
         }, 600);
@@ -318,6 +590,7 @@ async function handleAutoSolve() {
     if (solutionPath) {
         for (let nextState of solutionPath) {
             await new Promise(r => setTimeout(r, size > 3 ? 300 : 450));
+            gameState.tiles = nextState;
             gameState.tiles = nextState;
             renderBoard(size);
         }
@@ -485,6 +758,7 @@ function showFinalVictory() {
     
     // Set level index to 0 for next load
     gameState.levelIndex = 0; 
+    AudioEngine.updateVolumes();
 }
 
 function updateStats() {
